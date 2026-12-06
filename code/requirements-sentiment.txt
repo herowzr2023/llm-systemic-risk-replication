@@ -1,6 +1,11 @@
+# Table A2 fitted-model inference for .venv-sentiment-fitted (Python 3.10.19).
+# Use requirements-sentiment-baselines.txt for untuned Llama inference.
 --extra-index-url https://download.pytorch.org/whl/cu124
 torch==2.6.0+cu124
 transformers==4.57.1
-peft==0.18.1
+peft==0.17.1
 accelerate==1.11.0
 numpy==1.26.4
+tokenizers==0.22.1
+safetensors==0.5.3
+huggingface-hub==0.36.2

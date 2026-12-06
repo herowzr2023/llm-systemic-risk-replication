@@ -4,7 +4,11 @@ import argparse
 import json
 import random
 from pathlib import Path
-import train_variants as runner
+
+if __package__:
+    from . import train_variants as runner
+else:
+    import train_variants as runner
 
 SAMPLING_SEEDS = (1002,)
 

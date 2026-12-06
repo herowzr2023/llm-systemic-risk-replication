@@ -81,7 +81,7 @@ def completion_hashes(run, task, mode):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run-dir', type=Path, required=True)
-    p.add_argument('--task-id', required=True)
+    p.add_argument('--task-id', required=True, metavar='MODEL', help='Model name as listed in Table A2')
     p.add_argument('--gpu', type=int, required=True)
     p.add_argument('--mode', choices=('train', 'eval', 'all'), default='all')
     p.add_argument('--cpu-offload', action='store_true')
@@ -93,7 +93,7 @@ def main():
     if run == PACKAGE or PACKAGE in run.parents:
         raise ValueError('run directory must be outside the replication package')
     registry = read(run / 'run.json')
-    matches = [t for t in registry['tasks'] if t['id'] == args.task_id]
+    matches = [t for t in registry['tasks'] if args.task_id in (t['id'], t['display_name'])]
     if len(matches) != 1:
         raise ValueError('task ID must match exactly one prepared task')
     task = matches[0]

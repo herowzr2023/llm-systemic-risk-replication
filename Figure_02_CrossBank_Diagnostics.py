@@ -34,8 +34,8 @@ SERIES = [
 ]
 
 
-def read_summary():
-    with INPUT.open(encoding="utf-8-sig", newline="") as file:
+def read_summary(path=INPUT):
+    with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
         required = {"month", "metric", "median", "minimum", "maximum", "n_banks"}
         if not required.issubset(reader.fieldnames or []):
@@ -168,6 +168,8 @@ def apply_labels(image, font_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, default=INPUT, help="Monthly cross-bank summary CSV")
+    parser.add_argument("--output", type=Path, default=OUTPUT, help="Output PNG path")
     parser.add_argument(
         "--font", type=Path,
         default=Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "times.ttf",
@@ -176,12 +178,12 @@ def main():
     args = parser.parse_args()
     if not args.font.is_file():
         parser.error("Times New Roman font was not found; supply its path with --font")
-    summary, dates = read_summary()
+    summary, dates = read_summary(args.input)
     image, dpi = render(summary, dates)
     corrected = apply_labels(image, args.font)
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    corrected.save(OUTPUT, format="PNG", dpi=dpi)
-    print(f"Saved {OUTPUT}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    corrected.save(args.output, format="PNG", dpi=dpi)
+    print(f"Saved {args.output.resolve()}")
 
 
 if __name__ == "__main__":

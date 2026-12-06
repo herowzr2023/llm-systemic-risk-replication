@@ -8,6 +8,7 @@ Student-t probabilities use an incomplete-beta continued-fraction calculation.
 
 from __future__ import annotations
 
+import argparse
 import csv
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -284,16 +285,24 @@ def write_outputs(rows, output_directory: Path):
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Reproduce Table 4 from the two paired-forecast CSV files.")
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data",
+                        help="Directory containing predictions_1day_20pairs.csv and "
+                             "predictions_5day_20pairs.csv (default: data/ in this repository).")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "tables",
+                        help="Table 4 CSV and Markdown output directory (default: tables/ in this repository).")
+    arguments = parser.parse_args()
     try:
-        rows, diagnostics = calculate_table(ROOT / "data")
-        outputs = write_outputs(rows, ROOT / "tables")
+        rows, diagnostics = calculate_table(arguments.data_dir)
+        outputs = write_outputs(rows, arguments.output_dir)
     except (OSError, ValueError, csv.Error, UnicodeError) as error:
         print(f"Table 4 failed: {error}", file=sys.stderr)
         return 1
     print("Validated 14 banks x 2 horizons x 20 paired seeds x 416 dates.")
     print(f"Inferred trading calendar: {diagnostics['calendar_dates']} dates; all h1/h5 steps match.")
     for output in outputs:
-        print(f"Wrote {output.relative_to(ROOT)}")
+        display_path = output.relative_to(ROOT) if output.is_relative_to(ROOT) else output
+        print(f"Wrote {display_path}")
     return 0
 
 

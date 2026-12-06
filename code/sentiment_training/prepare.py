@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 import re
 import unicodedata
@@ -11,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 PACKAGE = ROOT.parents[1]
 DATA = PACKAGE / 'data-raw/sentiment_classification'
+SPLIT_COUNTS = {'train': 7000, 'validation': 2000, 'test': 1000}
 
 def sha(path):
     h = hashlib.sha256()
@@ -54,27 +56,58 @@ def resolve_model(model, cache_root, mappings):
         raise ValueError(f'not a clean base model directory: {path}')
     return path, revision, hashes(path)
 
-def load_data(labels_path, split_ids_path):
-    labels_path = Path(labels_path).resolve(strict=True)
-    if labels_path == PACKAGE or PACKAGE in labels_path.parents:
-        raise ValueError('sentiment training labels must be outside the replication package')
-    with labels_path.open(encoding='utf-8-sig', newline='') as f:
-        reader = csv.DictReader(f)
-        if reader.fieldnames != ['sample_id', 'bank', 'title', 'final_label']:
-            raise ValueError('labels columns must be sample_id,bank,title,final_label')
-        rows = list(reader)
+def private_path(path):
+    path = Path(path).expanduser().resolve(strict=True)
+    if path == PACKAGE or PACKAGE in path.parents:
+        raise ValueError('private sentiment inputs must be outside the replication package')
+    return path
+
+
+def csv_rows(path, fields, description):
+    source = (io.TextIOWrapper(io.BytesIO(path), encoding='utf-8-sig', newline='')
+              if isinstance(path, bytes) else path.open(encoding='utf-8-sig', newline=''))
+    with source as stream:
+        reader = csv.reader(stream, strict=True)
+        if next(reader, None) != list(fields):
+            raise ValueError(f'{description} must have columns {",".join(fields)}')
+        rows = [row for row in reader if row]
+    if any(len(row) != len(fields) for row in rows):
+        raise ValueError(f'{description} has a row with an incorrect number of fields')
+    return rows
+
+
+def release_rows(labels_path):
+    public = csv_rows(DATA / 'sentiment_labels.csv', ('sample_id', 'final_label'), 'Public labels')
+    private = csv_rows(labels_path, ('bank', 'title', 'final_label'), 'Private labels')
+    ids = {sample_id for sample_id, _ in public}
+    count = sum(SPLIT_COUNTS.values())
+    if len(public) != count or len(ids) != count or '' in ids:
+        raise ValueError('public sentiment labels must contain 10,000 unique sample IDs')
+    if len(private) != count:
+        raise ValueError('private sentiment labels must contain 10,000 rows in the public label-file order')
+    rows = []
+    for row_number, ((sample_id, expected), (bank, title, label)) in enumerate(zip(public, private), start=1):
+        if label != expected or not bank.strip() or not title.strip():
+            raise ValueError(f'private label row {row_number} needs a bank and title and must match the public label order')
+        rows.append((sample_id, bank, title, label))
+    return rows
+
+
+def load_data(labels_path, split_ids_path, *, release=False):
+    if not (release and isinstance(labels_path, bytes)):
+        labels_path = private_path(labels_path)
+    rows = release_rows(labels_path) if release else csv_rows(
+        labels_path, ('sample_id', 'bank', 'title', 'final_label'), 'Private labels')
     by_id = {}
-    for row in rows:
-        sid = row['sample_id']
-        if not sid or sid in by_id or row['final_label'] not in ('-1', '0', '1'):
+    for sid, bank, title, label in rows:
+        if not sid or sid in by_id or label not in ('-1', '0', '1'):
             raise ValueError('duplicate/empty ID or invalid label')
-        by_id[sid] = dict(sample_id=sid, bank=row['bank'], title=row['title'], label=int(row['final_label']))
+        by_id[sid] = dict(sample_id=sid, bank=bank, title=title, label=int(label))
     split = read(split_ids_path)
     if set(split) != {'train', 'validation', 'test'}:
         raise ValueError('split IDs need exactly train/validation/test')
-    counts = {'train': 7000, 'validation': 2000, 'test': 1000}
     data, seen, groups = {}, set(), {}
-    for name, count in counts.items():
+    for name, count in SPLIT_COUNTS.items():
         ids = split[name]
         if not isinstance(ids, list) or len(ids) != count:
             raise ValueError(f'{name} requires {count} ordered IDs')
@@ -102,7 +135,7 @@ def load_configs(args):
     if args.families in ('bert', 'both'):
         configs['bert'] = read(args.bert_config)
     available = [t['id'] for t in configs.get('llm', {}).get('tasks', [])]
-    available += ['bert_' + t['model_key'] for t in configs.get('bert', {}).get('models', [])]
+    available += [t['display_name'] for t in configs.get('bert', {}).get('models', [])]
     selected = getattr(args, 'task_ids', None)
     if selected:
         if len(selected) != len(set(selected)) or set(selected) - set(available):
@@ -110,7 +143,7 @@ def load_configs(args):
         if 'llm' in configs:
             configs['llm']['tasks'] = [t for t in configs['llm']['tasks'] if t['id'] in selected]
         if 'bert' in configs:
-            configs['bert']['models'] = [t for t in configs['bert']['models'] if 'bert_' + t['model_key'] in selected]
+            configs['bert']['models'] = [t for t in configs['bert']['models'] if t['display_name'] in selected]
     return configs
 
 
@@ -120,16 +153,15 @@ def prepare(args):
         raise ValueError('run directory must be outside the replication package')
     if run.exists():
         raise FileExistsError('run directory must be new; use a fresh --run-dir')
-    labels_path = args.labels.resolve(strict=True)
-    data = load_data(labels_path, args.split_ids)
-    counts = {'train': 7000, 'validation': 2000, 'test': 1000}
+    labels_path = private_path(args.labels)
+    data = load_data(labels_path, args.split_ids, release=getattr(args, 'release_labels', False))
     mappings = read(args.model_paths) if args.model_paths else {}
     cache = args.cache_root.expanduser().resolve() if args.cache_root else None
     configs = load_configs(args)
     if 'llm' in configs and configs['llm']['seed'] != 20:
         raise ValueError('LLM seed must be 20')
     ids = [t['id'] for t in configs.get('llm', {}).get('tasks', [])]
-    ids += ['bert_' + t['model_key'] for t in configs.get('bert', {}).get('models', [])]
+    ids += [t['display_name'] for t in configs.get('bert', {}).get('models', [])]
     if len(ids) != len(set(ids)) or any(not re.fullmatch(r'[A-Za-z0-9_.-]+', x) or x in ('.', '..') for x in ids):
         raise ValueError('task IDs must be unique safe path components')
     resolved = {}
@@ -139,8 +171,8 @@ def prepare(args):
             if key not in resolved:
                 resolved[key] = resolve_model(model, cache, mappings)
     # All validation/cache checks happen before creating the requested output.
-    run.mkdir(parents=True)
-    files = {name: run / 'data' / ('held_out.json' if name == 'test' else name + '.json') for name in counts}
+    run.mkdir(mode=0o700, parents=True)
+    files = {name: run / 'data' / ('held_out.json' if name == 'test' else name + '.json') for name in SPLIT_COUNTS}
     for name, path in files.items():
         write(path, data[name])
     data_hashes = {name: sha(path) for name, path in files.items()}
@@ -168,7 +200,7 @@ def prepare(args):
         for item in config['models']:
             key = (item['model_id'], item['revision'])
             path, revision, model_hashes = resolved[key]
-            task_id = 'bert_' + item['model_key']
+            task_id = item['display_name']
             task = {**config['training'], **item, 'revision': revision, 'model_path': str(path), 'output_dir': str(run / 'outputs' / task_id / 'training'), 'train_file': str(files['train']), 'validation_file': str(files['validation']), 'model_files_sha256': model_hashes, 'data_files_sha256': {k: data_hashes[k] for k in ('train', 'validation')}}
             task_file = run / 'tasks' / (task_id + '.json')
             write(task_file, task)
@@ -184,7 +216,7 @@ def main():
     p.add_argument('--cache-root', type=Path)
     p.add_argument('--model-paths', type=Path, help='JSON mapping model_id to local directory')
     p.add_argument('--families', choices=('llm', 'bert', 'both'), default='both')
-    p.add_argument('--task-ids', nargs='+')
+    p.add_argument('--task-ids', nargs='+', metavar='MODEL', help='Model names as listed in Table A2')
     p.add_argument('--labels', required=True, type=Path,
                    help='External CSV with sample_id,bank,title,final_label; sample IDs must match the public fixed split')
     p.add_argument('--split-ids', type=Path, default=DATA / 'split_ids.json')

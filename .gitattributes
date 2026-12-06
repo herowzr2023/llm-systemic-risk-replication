@@ -1,0 +1,5 @@
+# Preserve the bytes of released inputs for SHA-256 verification.
+data-raw/training_2012/*/*.csv -text
+data-raw/training_2012/trading_calendar.csv -text
+data/predictions_1day_20pairs.csv -text
+data/predictions_5day_20pairs.csv -text

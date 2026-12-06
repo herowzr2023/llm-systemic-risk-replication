@@ -2,9 +2,9 @@
 
 | h | Specification | HR MAE | Recall | Precision | F1 | AP | FPR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Without text | 0.1068 | 0.7066 | NA | 0.6668 | 0.8380 | 0.0443 |
-| 1 | With text | 0.0604 | 0.7909 | 0.8172 | 0.7868 | 0.8742 | 0.0249 |
-| 5 | Without text | 0.1240 | 0.5804 | NA | 0.6295 | 0.8462 | 0.0236 |
-| 5 | With text | 0.0968 | 0.6519 | NA | 0.6834 | 0.8522 | 0.0253 |
+| 1 | Without text | 0.1069 | 0.7070 | NA | 0.6664 | 0.8379 | 0.0445 |
+| 1 | With text | 0.0605 | 0.7908 | 0.8180 | 0.7871 | 0.8744 | 0.0249 |
+| 5 | Without text | 0.1241 | 0.5805 | NA | 0.6296 | 0.8463 | 0.0236 |
+| 5 | With text | 0.0967 | 0.6518 | NA | 0.6833 | 0.8521 | 0.0253 |
 
 Note. SR = −100 × raw CoVaR. Each cutoff is the linear 90th percentile of the latest 252 observed SR values through and including the forecast origin. Actual high-risk days and forecast alarms use ≥ the same cutoff. HR MAE uses actual high-risk days; AP ranks prediction minus cutoff with tied scores grouped. Metrics are calculated per seed, averaged over 20 paired seeds within each bank, then averaged equally over 14 banks. NA denotes an undefined denominator or one-class AP in any required seed, propagated through both means.

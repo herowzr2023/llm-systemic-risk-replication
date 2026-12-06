@@ -28,7 +28,7 @@ def task_commands(task, args, run):
     return commands
 
 
-def main():
+def main(argv=None, *, release_labels=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir', type=Path,
                         default=prepare.PACKAGE.parent / 'sentiment_training_output')
@@ -36,19 +36,21 @@ def main():
                         help='External CSV with sample_id,bank,title,final_label; sample IDs must match the public fixed split')
     parser.add_argument('--cache-root', type=Path, help='Hugging Face hub cache directory')
     parser.add_argument('--model-paths', type=Path, help='JSON mapping model IDs to local directories')
-    parser.add_argument('--task-id', nargs='+', dest='task_ids', help='Restrict execution to these model task IDs')
+    parser.add_argument('--task-id', nargs='+', dest='task_ids', metavar='MODEL',
+                        help='Restrict execution to these Table A2 model names')
     parser.add_argument('--gpu', type=int, default=0, help='Physical CUDA GPU index')
     parser.add_argument('--mode', choices=('all', 'train', 'eval', 'export'), default='all')
     parser.add_argument('--cpu-offload', action='store_true', help='Offload LoRA inference layers to CPU')
     parser.add_argument('--dry-run', action='store_true', help='Validate data and display the model plan without loading models')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.gpu < 0:
         parser.error('--gpu must be nonnegative')
     args.split_ids = prepare.DATA / 'split_ids.json'
     args.llm_config = TRAINING / 'configs/llm.json'
     args.bert_config = TRAINING / 'bert/config.json'
     args.families = 'both'
-    data = prepare.load_data(args.labels, args.split_ids)
+    args.release_labels = release_labels
+    data = prepare.load_data(args.labels, args.split_ids, release=release_labels)
     configs = prepare.load_configs(args)
     run = args.run_dir.expanduser().resolve()
     if run == prepare.PACKAGE or prepare.PACKAGE in run.parents:
@@ -58,7 +60,7 @@ def main():
                       training_seed=20 if t['regime'] == 'lora' else None,
                       inference='sampling_seed_1002' if t['regime'] == 'lora' else 'greedy')
                  for t in configs['llm']['tasks']]
-        tasks += [dict(task_id='bert_' + t['model_key'], model=t['display_name'],
+        tasks += [dict(task_id=t['display_name'], model=t['display_name'],
                        regime='supervised', training_seed=123, inference='argmax')
                   for t in configs['bert']['models']]
         print(json.dumps(dict(split_seed=42,
@@ -78,9 +80,9 @@ def main():
         raise ValueError('run data differ from the supplied sentiment labels or fixed split')
     tasks = registry['tasks']
     if args.task_ids:
-        if set(args.task_ids) - {t['id'] for t in tasks}:
-            raise ValueError('requested task is absent from the prepared run')
-        tasks = [t for t in tasks if t['id'] in args.task_ids]
+        if set(args.task_ids) - {t['display_name'] for t in tasks}:
+            raise ValueError('requested model is absent from the prepared run')
+        tasks = [t for t in tasks if t['display_name'] in args.task_ids]
     if args.mode != 'export':
         for task in tasks:
             for command in task_commands(task, args, run):
@@ -93,4 +95,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    options = {arg.split('=', 1)[0] for arg in sys.argv[1:] if arg.startswith('--')}
+    release_modes = {'--do_train', '--do-train', '--no_inference', '--no-inference'}
+    legacy_options = {'--mode', '--model-paths', '--cpu-offload', '--dry-run'}
+    if options & legacy_options and not options & release_modes:
+        main()
+    else:
+        from train_sentiment_model import main as run_release
+        sys.exit(run_release())

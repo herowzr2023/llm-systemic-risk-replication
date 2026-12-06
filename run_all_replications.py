@@ -1,7 +1,7 @@
-"""Run every computational figure and table replication in sequence.
+"""Run the figure and table scripts in sequence with the supplied inputs.
 
-This entry point uses the supplied frozen inputs and prediction files. It does
-not retrain forecasting or sentiment models.
+The bank tables use the forecast panels from the Replication archive. See
+README.md for the original forecast panels used in the manuscript bank tables.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def main() -> int:
     started = datetime.now(timezone.utc).isoformat()
     print(f"Replication run started: {started}")
     print(f"Package root: {ROOT}")
-    print("Model retraining: not included; supplied frozen inputs and predictions are used.")
+    print("Using supplied inputs and predictions, including the Replication bank forecast panels.")
     for number, (label, script, extra) in enumerate(STEPS, start=1):
         path = ROOT / script
         if not path.is_file():

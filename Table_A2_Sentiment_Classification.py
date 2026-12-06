@@ -33,6 +33,9 @@ MODELS = (
     "Chinese-BERT-wwm-ext",
     "Chinese-BERT-wwm",
 )
+GATED_MODELS = ("Llama-3-8B-Instruct", "Llama-3-8B")
+UNAVAILABLE_CELL = "NA"
+UNAVAILABLE_NOTE = "NA marks classifiers with no predictions in this run."
 SPLITS = (
     ("train", 7000, "Panel A. Training set (n = 7,000)"),
     ("test", 1000, "Panel B. Held-out test set (n = 1,000)"),
@@ -55,10 +58,11 @@ NOTE = (
 
 
 def read_predictions(path: Path):
-    """Validate sample identities and accumulate reference-by-prediction counts."""
+    """Validate identities and return None for wholly unavailable gated classifiers."""
     matrices = {(split, model): [[0] * 3 for _ in LABELS]
                 for split, _, _ in SPLITS for model in MODELS}
     sample_ids = {key: set() for key in matrices}
+    missing_counts = dict.fromkeys(GATED_MODELS, 0)
     references = {}
     row_count = 0
     with path.open(encoding="utf-8-sig", newline="") as source:
@@ -82,9 +86,8 @@ def read_predictions(path: Path):
                 if not sample_id.strip():
                     raise ValueError("sample_id must be nonempty")
                 actual = int(row["true_label"])
-                predicted = int(row["predicted_label"])
-                if actual not in LABELS or predicted not in LABELS:
-                    raise ValueError("true_label and predicted_label must be -1, 0 or 1")
+                if actual not in LABELS:
+                    raise ValueError("true_label must be -1, 0 or 1")
                 key = (split, model)
                 if sample_id in sample_ids[key]:
                     raise ValueError("duplicate model/split/sample_id identity")
@@ -93,7 +96,15 @@ def read_predictions(path: Path):
                     raise ValueError("sample split or reference label differs across models")
                 references[sample_id] = reference
                 sample_ids[key].add(sample_id)
-                matrices[key][LABEL_INDEX[actual]][LABEL_INDEX[predicted]] += 1
+                if row["predicted_label"] == "":
+                    if model not in missing_counts:
+                        raise ValueError(f"blank predicted_label for {model!r}")
+                    missing_counts[model] += 1
+                else:
+                    predicted = int(row["predicted_label"])
+                    if predicted not in LABELS:
+                        raise ValueError("predicted_label must be -1, 0 or 1")
+                    matrices[key][LABEL_INDEX[actual]][LABEL_INDEX[predicted]] += 1
                 row_count += 1
             except (ValueError, TypeError) as error:
                 raise ValueError(f"{path.name}, CSV line {reader.line_num}: {error}") from error
@@ -105,6 +116,13 @@ def read_predictions(path: Path):
                 raise ValueError(f"{path.name}, {split}/{model}: expected {expected} samples, got {len(ids)}")
             if ids != reference_ids:
                 raise ValueError(f"{path.name}, {split}/{model}: sample IDs do not align across models")
+    expected_total = sum(size for _, size, _ in SPLITS)
+    for model, missing in missing_counts.items():
+        if missing == expected_total:
+            for split, _, _ in SPLITS:
+                matrices[split, model] = None
+        elif missing:
+            raise ValueError(f"{path.name}, {model}: partially missing predictions across train and test")
     return matrices, row_count
 
 
@@ -139,13 +157,20 @@ def classification_metrics(matrix):
 
 def calculate_table(data_directory: Path):
     matrices, row_count = read_predictions(data_directory / INPUT_NAME)
-    metrics = {key: classification_metrics(matrix) for key, matrix in matrices.items()}
-    rows = [{
-        "Split": split,
-        "Model": model,
-        **{column: f"{metrics[split, model][column]:.3f}" for column in METRIC_COLUMNS},
-    } for split, _, _ in SPLITS for model in MODELS]
-    return rows, {"rows": row_count, "metrics": metrics, "confusion_matrices": matrices}
+    metrics = {}
+    rows = []
+    for (split, model), matrix in matrices.items():
+        scores = classification_metrics(matrix) if matrix is not None else None
+        metrics[split, model] = scores
+        rows.append({
+            "Split": split,
+            "Model": model,
+            **{column: f"{scores[column]:.3f}" if scores is not None else UNAVAILABLE_CELL
+               for column in METRIC_COLUMNS},
+        })
+    unavailable = [model for model in GATED_MODELS if matrices["train", model] is None]
+    return rows, {"rows": row_count, "metrics": metrics, "confusion_matrices": matrices,
+                  "unavailable_models": unavailable}
 
 
 def write_outputs(rows, output_directory: Path):
@@ -168,7 +193,10 @@ def write_outputs(rows, output_directory: Path):
             if row["Split"] == split:
                 lines.append("| " + " | ".join(row[column] for column in OUTPUT_COLUMNS[1:]) + " |")
         lines.append("")
-    lines.extend([f"Note: {NOTE}", ""])
+    note = NOTE
+    if any(row["Accuracy"] == UNAVAILABLE_CELL for row in rows):
+        note += f" {UNAVAILABLE_NOTE}"
+    lines.extend([f"Note: {note}", ""])
     md_path = output_directory / f"{STEM}.md"
     md_path.write_text("\n".join(lines), encoding="utf-8")
     return csv_path, md_path
@@ -189,6 +217,8 @@ def main() -> int:
         return 1
     print(f"Validated {len(MODELS)} models x (7,000 training + 1,000 test samples) "
           f"({diagnostics['rows']:,} rows).")
+    if diagnostics["unavailable_models"]:
+        print("Unavailable classifiers marked NA: " + ", ".join(diagnostics["unavailable_models"]))
     for output in outputs:
         print(f"Wrote {output}")
     return 0

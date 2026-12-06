@@ -14,7 +14,9 @@ import sys
 
 import numpy as np
 
-from Table_A2_Sentiment_Classification import INPUT_NAME, MODELS, read_predictions
+from Table_A2_Sentiment_Classification import (
+    INPUT_NAME, MODELS, UNAVAILABLE_CELL, UNAVAILABLE_NOTE, read_predictions,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -70,9 +72,15 @@ def bootstrap_scores(matrix, model_index: int):
 
 def calculate_table(data_directory: Path):
     matrices, row_count = read_predictions(data_directory / INPUT_NAME)
-    rows, metrics = [], {}
+    rows, metrics, unavailable = [], {}, []
     for model_index, model in enumerate(MODELS):
-        point, replicates = bootstrap_scores(matrices["test", model], model_index)
+        matrix = matrices["test", model]
+        if matrix is None:
+            rows.append({"Model": model, **dict.fromkeys(METRIC_COLUMNS, UNAVAILABLE_CELL)})
+            metrics[model] = None
+            unavailable.append(model)
+            continue
+        point, replicates = bootstrap_scores(matrix, model_index)
         intervals = {
             column: np.quantile(replicates[column], [0.025, 0.975], method="linear")
             for column in METRIC_COLUMNS
@@ -87,7 +95,7 @@ def calculate_table(data_directory: Path):
                      "upper": float(intervals[column][1])}
             for column in METRIC_COLUMNS
         }
-    return rows, {"rows": row_count, "metrics": metrics}
+    return rows, {"rows": row_count, "metrics": metrics, "unavailable_models": unavailable}
 
 
 def write_outputs(rows, output_directory: Path):
@@ -103,7 +111,10 @@ def write_outputs(rows, output_directory: Path):
         "| --- | --- | --- | --- | --- |",
     ]
     lines.extend("| " + " | ".join(row[column] for column in OUTPUT_COLUMNS) + " |" for row in rows)
-    lines.extend(["", f"Note: {NOTE}", ""])
+    note = NOTE
+    if any(row["Accuracy"] == UNAVAILABLE_CELL for row in rows):
+        note += f" {UNAVAILABLE_NOTE}"
+    lines.extend(["", f"Note: {note}", ""])
     md_path = output_directory / f"{STEM}.md"
     md_path.write_text("\n".join(lines), encoding="utf-8")
     return csv_path, md_path
@@ -117,13 +128,16 @@ def main() -> int:
                         help="Directory for the Table A2-2 CSV and Markdown outputs.")
     arguments = parser.parse_args()
     try:
-        rows, _ = calculate_table(arguments.data_dir)
+        rows, diagnostics = calculate_table(arguments.data_dir)
         outputs = write_outputs(rows, arguments.output_dir)
     except (OSError, ValueError, OverflowError, csv.Error, UnicodeError) as error:
         print(f"Table A2-2 failed: {error}", file=sys.stderr)
         return 1
-    print(f"Computed {N_BOOTSTRAP:,} bootstrap resamples for each of {len(MODELS)} "
+    unavailable = diagnostics["unavailable_models"]
+    print(f"Computed {N_BOOTSTRAP:,} bootstrap resamples for each of {len(MODELS) - len(unavailable)} "
           f"classifiers ({N_TEST:,} held-out samples each).")
+    if unavailable:
+        print("Unavailable classifiers marked NA: " + ", ".join(unavailable))
     for output in outputs:
         print(f"Wrote {output}")
     return 0

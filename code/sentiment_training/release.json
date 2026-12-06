@@ -1,0 +1,197 @@
+{
+  "predictions": {
+    "id": "1j3odZKS-ymHdDOFWUHx9BiSrWOf5DoqO",
+    "bytes": 430539,
+    "sha256": "c9738b2c8f95e3107374ca4c8a067b3f55994844eb2747683bef944f30e1454d"
+  },
+  "review_input": {
+    "google_url": "https://script.google.com/macros/s/AKfycbz6mNH1ZzI_E_qAxtJdSo_z4ZNWzPDV-9B3hsLnH-Ev0QoGBCIQLCceGdmRZIQuKKk8/exec",
+    "url": "https://downloads.agentdock.win/verification/ijf-sentiment-inputs-v1",
+    "bytes": 748734,
+    "sha256": "c93ecda3afd6063f7a5c10caa41431cd9400c03d3c7ee708ab91a1062c440417"
+  },
+  "models": {
+    "Llama-3-Chinese-8B-Instruct-v3-emotion": {
+      "LICENSE": {
+        "id": "1qe3Df89-52kVrkjKrVwT1Y_yEqRD5ZYm",
+        "bytes": 12403,
+        "sha256": "4fa551d4f938f68b8c1e6afa9d28befb70e3f33f75d0753248d530364aeea40f"
+      },
+      "Notice": {
+        "id": "1R-z4W_1KA-_097LB61QKkbCbCiXeSBdy",
+        "bytes": 122,
+        "sha256": "5d4ef1ee18c2df2ad2884f417b875357c4fc9ff19c84e3a735a781c3f5b7376b"
+      },
+      "adapter_config.json": {
+        "id": "1abQTTcYm5oxRuUFKlaKjgm89I2JAA51x",
+        "bytes": 1105,
+        "sha256": "0ea4fc6eadbc2aa739b8a0817dafe3f231a7a0288ff7088c9fec8452e6514aa6"
+      },
+      "adapter_model.safetensors": {
+        "id": "1Qc1wsq_niRhSdPrgoq0eXbkgaoMTJTtI",
+        "bytes": 671149168,
+        "sha256": "7f72be3cd78938857b4c18ca664294e3277679293657577dfc2a8d695e5894d2"
+      }
+    },
+    "Chinese-BERT-wwm": {
+      "config.json": {
+        "id": "1uGRb0_29Y72SG7pvC44pyIC5oO2xu-07",
+        "bytes": 1044,
+        "sha256": "265f65c3ee469f2ed4f40279aa1b2da224db1d6c6e8d3b5e963cf0654d3cef1a"
+      },
+      "model.safetensors": {
+        "id": "1hECPh6AmPFevffxWq_BIVh7oS8_lEdhR",
+        "bytes": 409103316,
+        "sha256": "c5f8b5bb8266c77208c7e8126b4532c5cbda9d093515079a077cf3683ba9a4f2"
+      },
+      "special_tokens_map.json": {
+        "id": "1RkAg4XOjrvVHLq_kRsFOZ5k2GoRzuf54",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      "tokenizer.json": {
+        "id": "1tlrrjka_JLVhvn7OMgRjlwEvziFNlHj2",
+        "bytes": 439222,
+        "sha256": "a34543f1ac37c19b829db3674d5af635d1d72a5b4b3801d0ba208911df5860a2"
+      },
+      "tokenizer_config.json": {
+        "id": "10zpjHK0cecfE6ZkRrNU5jrrt052HKZmn",
+        "bytes": 1249,
+        "sha256": "bc3788b020afe8d772684fc7a5f64cbb562f1b816d2585858558d3df8b95bbf7"
+      },
+      "vocab.txt": {
+        "id": "1SlvLjPqjokI9aN64O_K5xtWOFZNXggIr",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    },
+    "Chinese-BERT-wwm-ext": {
+      "config.json": {
+        "id": "1RybalVUhSTvhevCmJ3o6Ns5jwrX53ZXW",
+        "bytes": 1044,
+        "sha256": "265f65c3ee469f2ed4f40279aa1b2da224db1d6c6e8d3b5e963cf0654d3cef1a"
+      },
+      "model.safetensors": {
+        "id": "1Nt_XHckScVvbZEOQTBvczZYAnvA7z7Lg",
+        "bytes": 409103316,
+        "sha256": "38abd4c0fc2213467268da386ec0abc3a8bc9fd449d4c118b086fe4dd6b53be5"
+      },
+      "special_tokens_map.json": {
+        "id": "1ybrRm9CQBwFLHSrYcwnR_AS703jBoaAM",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      "tokenizer.json": {
+        "id": "1uMHy42-PuAAvCxnsXLdzS-ssXJO7xm0b",
+        "bytes": 439222,
+        "sha256": "a34543f1ac37c19b829db3674d5af635d1d72a5b4b3801d0ba208911df5860a2"
+      },
+      "tokenizer_config.json": {
+        "id": "1nmVJF7vJN_xv5VUxCjyZTapZgWwkRFOF",
+        "bytes": 1249,
+        "sha256": "bc3788b020afe8d772684fc7a5f64cbb562f1b816d2585858558d3df8b95bbf7"
+      },
+      "vocab.txt": {
+        "id": "19hfMOl6Uxf5TU53PhmNDJo-Ctom7mbf_",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    },
+    "Chinese-ROBERTa-wwm-ext": {
+      "config.json": {
+        "id": "1ovbdxymBPH15H7pkY4Xrfqvwv_Lbk218",
+        "bytes": 1086,
+        "sha256": "23d7340fab89a12971cf7dc61074decc28a03faa0f8302f30b8edef526b34d95"
+      },
+      "model.safetensors": {
+        "id": "1ZgTV_1GtZ4smRoHj3p22pipdKpNga0s2",
+        "bytes": 409103316,
+        "sha256": "af62a994dbe6b2c3e4ca62050c384bdd43b725a69f7a1b9afdff31d825cb26be"
+      },
+      "special_tokens_map.json": {
+        "id": "1huEbg8CbRp_dT4-M62SwaEH0YP8EtcMT",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      "tokenizer.json": {
+        "id": "1TP7qt75UoNmhGd3cHNrjcm4727PoPfxC",
+        "bytes": 439222,
+        "sha256": "a34543f1ac37c19b829db3674d5af635d1d72a5b4b3801d0ba208911df5860a2"
+      },
+      "tokenizer_config.json": {
+        "id": "1DqqKaYy1VFNTh2ICCDSrV-Ndy7hVR2YI",
+        "bytes": 1249,
+        "sha256": "bc3788b020afe8d772684fc7a5f64cbb562f1b816d2585858558d3df8b95bbf7"
+      },
+      "vocab.txt": {
+        "id": "1i4JpiiK8e8hq2WlfcD7fyhCV0Y84TT-O",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    },
+    "Chinese-ROBERTa-wwm-ext-large": {
+      "config.json": {
+        "id": "1mnma2T8NfL3jhUpQkpWdr3ETaKZLMlxF",
+        "bytes": 1087,
+        "sha256": "a29e1eb7bf64571f150294326ce850c72d3c4c4ae7cea574744760ba77514fda"
+      },
+      "model.safetensors": {
+        "id": "1OvNkPxfrwT55kS6mfW-U4H3FsDXDO41I",
+        "bytes": 1302148996,
+        "sha256": "5cf63d7de283de482b620712bc57857f8bddd03ebbd798cb1de3dda19aab98d9"
+      },
+      "special_tokens_map.json": {
+        "id": "1csNbA0BZAHFrwdoyK4CLi2R8DmDcZHXg",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      "tokenizer.json": {
+        "id": "1GDfnkD_K2TvTK_9PWco2kuC96oF4T8sz",
+        "bytes": 439222,
+        "sha256": "a34543f1ac37c19b829db3674d5af635d1d72a5b4b3801d0ba208911df5860a2"
+      },
+      "tokenizer_config.json": {
+        "id": "1mTTx86Hlde9isUxAC4eWiBUY0ssVBYck",
+        "bytes": 1249,
+        "sha256": "bc3788b020afe8d772684fc7a5f64cbb562f1b816d2585858558d3df8b95bbf7"
+      },
+      "vocab.txt": {
+        "id": "1GDkr-spUDB7lnLWsid3tCCQVUox5As63",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    },
+    "ROBERTa": {
+      "config.json": {
+        "id": "1Y8UR2smJ9Kj5RvU3yjGUVekZ-AVP3VBW",
+        "bytes": 1044,
+        "sha256": "a5f205e248952fc4e566af50154700d02ee654e9ba77542a92d7fe57a08c16cd"
+      },
+      "model.safetensors": {
+        "id": "1QruLUxRCSoB1Q_85cn5M1mbm32qs0pUw",
+        "bytes": 244025828,
+        "sha256": "876a52333fc91f1df0ea594d03a6b7ee36540c23027451ae37c0f82d55c70f64"
+      },
+      "special_tokens_map.json": {
+        "id": "1B4IxWOgoEdtJAkZX53yry9rs-SlDl8hG",
+        "bytes": 695,
+        "sha256": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a"
+      },
+      "tokenizer.json": {
+        "id": "1CHcli4nsfaG20CoTn4tvbssBDX5NySW7",
+        "bytes": 439222,
+        "sha256": "a34543f1ac37c19b829db3674d5af635d1d72a5b4b3801d0ba208911df5860a2"
+      },
+      "tokenizer_config.json": {
+        "id": "1AuIHr2w53XCfRrdqZxIi1XUshd9ammdp",
+        "bytes": 1249,
+        "sha256": "bc3788b020afe8d772684fc7a5f64cbb562f1b816d2585858558d3df8b95bbf7"
+      },
+      "vocab.txt": {
+        "id": "1U473UqzpS-xz5P4gLHRgIUhuF5AS64YY",
+        "bytes": 109540,
+        "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+      }
+    }
+  }
+}

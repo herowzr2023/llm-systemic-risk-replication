@@ -1,10 +1,10 @@
-"""Prepare public aggregate inputs for Table A14 from retained forum CSV files.
+"""Validate the bundled public inputs for Table A14 or rebuild them from source.
 
-Input files are processed_1.csv through processed_15.csv after basic
-title-validity screening. Records are counted without URL deduplication.
-Export bank/subperiod counts and separate view/comment value frequencies.
-Record identifiers, publication dates and author labels remain in memory.
-Only Python's standard library is required.
+With no arguments, validate the four aggregates in data/forum_coverage.
+With --source-dir, rebuild them from processed_1.csv through processed_15.csv
+after basic title-validity screening. Records are counted without URL
+deduplication. Source identifiers, individual dates and author labels remain
+in memory. Only Python's standard library is required.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import gzip
 import io
 import math
 from pathlib import Path
+from shutil import copyfile
 import sys
 
 
@@ -165,17 +166,39 @@ def prepare(source_directory: Path, output_directory: Path) -> dict[str, int]:
     return inventory
 
 
+def prepare_public(output_directory: Path) -> None:
+    # Allow direct execution of this script from code/ and other working directories.
+    sys.path.insert(0, str(PACKAGE))
+    from Table_A14_Forum_Coverage import calculate_tables
+
+    public_directory = DEFAULT_OUTPUT.resolve()
+    _, _, summary = calculate_tables(public_directory)
+    print(f"Validated the four bundled public aggregates in {public_directory}.")
+    print(f"Table A14 covers {summary['panel_records']:,} records in the four panels.")
+    if output_directory == public_directory:
+        return
+
+    output_directory.mkdir(parents=True, exist_ok=True)
+    for filename in OUTPUT_FILES:
+        target = output_directory / filename
+        copyfile(public_directory / filename, target)
+        print(f"Copied {target}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-dir", required=True, type=Path,
-                        help="Directory containing the retained processed CSV files")
+    parser.add_argument("--source-dir", type=Path,
+                        help="Directory containing the 15 retained processed CSV files for a source rebuild")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT,
-                        help="Directory for the four public aggregate input files")
+                        help="Output directory for a source rebuild or a copy of the bundled aggregates")
     args = parser.parse_args()
     try:
         output_directory = args.output_dir.resolve()
+        if args.source_dir is None:
+            prepare_public(output_directory)
+            return 0
         inventory = prepare(args.source_dir.resolve(), output_directory)
-    except (OSError, ValueError, csv.Error, UnicodeError) as error:
+    except (OSError, ValueError, OverflowError, EOFError, csv.Error, UnicodeError) as error:
         print(f"Forum coverage preparation failed: {error}", file=sys.stderr)
         return 1
     print(f"Aggregated {inventory['archive_records']:,} retained records; "

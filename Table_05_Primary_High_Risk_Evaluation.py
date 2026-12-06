@@ -9,6 +9,7 @@ propagate through both means.
 
 from __future__ import annotations
 
+import argparse
 import csv
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -309,9 +310,19 @@ def write_outputs(rows, output_directory: Path):
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Reproduce Table 5 from paired forecasts and daily CoVaR history.")
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data",
+                        help="Directory containing predictions_1day_20pairs.csv and "
+                             "predictions_5day_20pairs.csv (default: data/ in this repository).")
+    parser.add_argument("--history", type=Path, default=ROOT / "data-raw" / "All_CoVar_no_other_diff.csv",
+                        help="Full daily raw CoVaR history CSV "
+                             "(default: data-raw/All_CoVar_no_other_diff.csv in this repository).")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "tables",
+                        help="Table 5 CSV and Markdown output directory (default: tables/ in this repository).")
+    arguments = parser.parse_args()
     try:
-        rows, diagnostics = calculate_table(ROOT / "data", ROOT / "data-raw" / "All_CoVar_no_other_diff.csv")
-        outputs = write_outputs(rows, ROOT / "tables")
+        rows, diagnostics = calculate_table(arguments.data_dir, arguments.history)
+        outputs = write_outputs(rows, arguments.output_dir)
     except (OSError, ValueError, csv.Error, UnicodeError, OverflowError) as error:
         print(f"Table 5 failed: {error}", file=sys.stderr)
         return 1
@@ -319,7 +330,8 @@ def main() -> int:
     print(f"Source calendar: {diagnostics['calendar_dates']} dates; all h1/h5 steps match.")
     print("Cutoffs use 252 origin-inclusive observations; undefined metrics propagate strictly.")
     for output in outputs:
-        print(f"Wrote {output.relative_to(ROOT)}")
+        display_path = output.relative_to(ROOT) if output.is_relative_to(ROOT) else output
+        print(f"Wrote {display_path}")
     return 0
 
 
